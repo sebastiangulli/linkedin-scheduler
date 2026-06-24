@@ -1,0 +1,27 @@
+{
+  "name": "linkedin-scheduler-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Internal-only MCP server for scheduling LinkedIn posts through browser automation.",
+  "scripts": {
+    "auth": "tsx src/auth.ts",
+    "build": "tsc -p tsconfig.json",
+    "browsers:install": "playwright install chromium",
+    "dev": "tsx src/server.ts",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.21.0",
+    "pino": "^10.1.0",
+    "playwright": "^1.57.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.14"
+  }
+}
