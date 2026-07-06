@@ -36,6 +36,22 @@ describe("PlaywrightLinkedInAdapter", () => {
     expect(page.composerTrigger.click).not.toHaveBeenCalled();
   });
 
+  it("retries opening the composer when LinkedIn replaces the trigger before click", async () => {
+    const page = createLateComposerPage({
+      cssTriggerClickFailures: 1,
+      textTriggerVisibleAfterMs: 60_000
+    });
+    const adapter = new PlaywrightLinkedInAdapter({
+      profileDir: "data/chrome-profile",
+      screenshotDir: "data/screenshots"
+    });
+
+    await (adapter as unknown as { openComposer(page: unknown): Promise<void> }).openComposer(page);
+
+    expect(page.reload).not.toHaveBeenCalled();
+    expect(page.composerTrigger.click).toHaveBeenCalledTimes(2);
+  });
+
   it("clicks the final schedule button inside the composer dialog", async () => {
     const finalScheduleButton = createLocator();
     const page = {
@@ -67,7 +83,7 @@ describe("PlaywrightLinkedInAdapter", () => {
 });
 
 function createLateComposerPage(
-  options: { cssTriggerVisibleAfterMs?: number; textTriggerVisibleAfterMs?: number } = {}
+  options: { cssTriggerVisibleAfterMs?: number; cssTriggerClickFailures?: number; textTriggerVisibleAfterMs?: number } = {}
 ) {
   const editor = createLocator();
   const dialog = {
@@ -75,7 +91,10 @@ function createLateComposerPage(
       first: vi.fn(() => editor)
     }))
   };
-  const composerTrigger = createLocator({ visibleAfterMs: options.cssTriggerVisibleAfterMs ?? 5_000 });
+  const composerTrigger = createLocator({
+    visibleAfterMs: options.cssTriggerVisibleAfterMs ?? 5_000,
+    clickFailures: options.cssTriggerClickFailures
+  });
   const textTrigger = createLocator({ visibleAfterMs: options.textTriggerVisibleAfterMs });
   const genericLocator = createLocator();
   const mainLocator = createLocator();
@@ -115,7 +134,9 @@ function createLateComposerPage(
   };
 }
 
-function createLocator(options: { visibleAfterMs?: number } = {}) {
+function createLocator(options: { visibleAfterMs?: number; clickFailures?: number } = {}) {
+  let clickCount = 0;
+
   return {
     first: vi.fn(function (this: unknown) {
       return this;
@@ -129,6 +150,11 @@ function createLocator(options: { visibleAfterMs?: number } = {}) {
       }
     }),
     scrollIntoViewIfNeeded: vi.fn(async () => undefined),
-    click: vi.fn(async () => undefined)
+    click: vi.fn(async () => {
+      clickCount += 1;
+      if (options.clickFailures && clickCount <= options.clickFailures) {
+        throw new Error("Element is not attached to the DOM");
+      }
+    })
   };
 }

@@ -153,28 +153,36 @@ export class PlaywrightLinkedInAdapter implements LinkedInAutomationAdapter {
   }
 
   private async tryOpenComposer(page: Page): Promise<boolean> {
-    const triggers = [
-      page
-        .locator(
-          [
-            ".share-box-feed-entry__trigger",
-            "button.share-box-feed-entry__trigger",
-            "[data-control-name='share.sharebox_focus']"
-          ].join(", ")
-        )
-        .first(),
-      page.locator("button, [role='button']").filter({ hasText: linkedInLabels.openComposer }).first(),
-      page.getByRole("button", { name: linkedInLabels.openComposer }).first()
-    ];
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const triggers = [
+        page
+          .locator(
+            [
+              ".share-box-feed-entry__trigger",
+              "button.share-box-feed-entry__trigger",
+              "[data-control-name='share.sharebox_focus']"
+            ].join(", ")
+          )
+          .first(),
+        page.locator("button, [role='button']").filter({ hasText: linkedInLabels.openComposer }).first(),
+        page.getByRole("button", { name: linkedInLabels.openComposer }).first()
+      ];
 
-    const trigger = await this.firstVisible(triggers, SLOW_TIMEOUT_MS);
-    if (!trigger) {
-      return false;
+      const trigger = await this.firstVisible(triggers, SLOW_TIMEOUT_MS);
+      if (!trigger) {
+        return false;
+      }
+
+      try {
+        await trigger.scrollIntoViewIfNeeded({ timeout: FAST_TIMEOUT_MS }).catch(() => undefined);
+        await trigger.click({ timeout: DEFAULT_TIMEOUT_MS });
+        return true;
+      } catch {
+        // LinkedIn can re-render the feed share box between visibility and click.
+      }
     }
 
-    await trigger.scrollIntoViewIfNeeded({ timeout: FAST_TIMEOUT_MS }).catch(() => undefined);
-    await trigger.click({ timeout: DEFAULT_TIMEOUT_MS });
-    return true;
+    return false;
   }
 
   private async firstVisible(locators: Locator[], timeout: number): Promise<Locator | null> {
