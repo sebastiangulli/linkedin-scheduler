@@ -46,13 +46,7 @@ export class PlaywrightLinkedInAdapter implements LinkedInAutomationAdapter {
       const scheduledComposerDialog = page.getByRole("dialog").last();
       await scheduledComposerDialog.waitFor({ state: "visible", timeout: SLOW_TIMEOUT_MS });
       await this.fillComposer(scheduledComposerDialog, post.content);
-
-      if (post.mediaPath) {
-        const fileChooserPromise = page.waitForEvent("filechooser");
-        await scheduledComposerDialog.getByRole("button", { name: linkedInLabels.mediaButton }).click();
-        const fileChooser = await fileChooserPromise;
-        await fileChooser.setFiles(post.mediaPath);
-      }
+      await this.attachMedia(page, scheduledComposerDialog, post.mediaPath);
 
       const beforePath = await this.screenshot(page, `${post.id}-before-confirm`);
       const approved = this.options.approve
@@ -88,13 +82,7 @@ export class PlaywrightLinkedInAdapter implements LinkedInAutomationAdapter {
       const composerDialog = page.getByRole("dialog").last();
       await composerDialog.waitFor({ state: "visible", timeout: SLOW_TIMEOUT_MS });
       await this.fillComposer(composerDialog, post.content);
-
-      if (post.mediaPath) {
-        const fileChooserPromise = page.waitForEvent("filechooser");
-        await composerDialog.getByRole("button", { name: linkedInLabels.mediaButton }).click();
-        const fileChooser = await fileChooserPromise;
-        await fileChooser.setFiles(post.mediaPath);
-      }
+      await this.attachMedia(page, composerDialog, post.mediaPath);
 
       const beforePath = await this.screenshot(page, `${post.id}-before-publish`);
       const approved = this.options.approve
@@ -196,6 +184,17 @@ export class PlaywrightLinkedInAdapter implements LinkedInAutomationAdapter {
     });
 
     return Promise.any(visible).catch(() => null);
+  }
+
+  private async attachMedia(page: Page, dialog: Locator, mediaPath: string | null): Promise<void> {
+    if (!mediaPath) {
+      return;
+    }
+
+    const fileChooserPromise = page.waitForEvent("filechooser");
+    await dialog.getByRole("button", { name: linkedInLabels.mediaButton }).click();
+    const fileChooser = await fileChooserPromise;
+    await fileChooser.setFiles(mediaPath);
   }
 
   private async fillComposer(dialog: Locator, content: string): Promise<void> {

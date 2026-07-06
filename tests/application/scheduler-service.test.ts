@@ -24,14 +24,6 @@ class FakeLinkedInAdapter implements LinkedInAutomationAdapter {
       message: "Published in LinkedIn"
     };
   }
-
-  async verifyPost(): Promise<ScheduleEvidence> {
-    return { status: "scheduled", screenshotPath: "data/screenshots/verify.png" };
-  }
-
-  async cancelPost(): Promise<ScheduleEvidence> {
-    return { status: "canceled", screenshotPath: "data/screenshots/cancel.png" };
-  }
 }
 
 describe("SchedulerService", () => {
